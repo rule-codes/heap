@@ -42,14 +42,7 @@ let package = Package(
             branch: "main",
             traits: ["Memory"]
         ),
-        .package(
-            url: "https://github.com/rule-codes/memory-allocation",
-            branch: "main"
-        ),
-        .package(
-            url: "https://github.com/rule-codes/memory",
-            branch: "main"
-        ),
+        .package(url: "https://github.com/rule-codes/memory", branch: "main"),
 
         .package(
             url: "https://github.com/rule-codes/collection",
@@ -82,11 +75,11 @@ let package = Package(
 
                 .product(
                     name: "Memory Allocator",
-                    package: "memory-allocation"
+                    package: "memory"
                 ),
                 .product(
                     name: "Memory Allocator Protocol",
-                    package: "memory-allocation"
+                    package: "memory"
                 ),
 
                 .product(name: "Index", package: "index"),
