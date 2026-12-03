@@ -1,5 +1,5 @@
 import Buffer
-import Buffer_Linear_Primitive
+import Buffer_Linear
 import Buffer_Test_Support
 import Heap
 import Index

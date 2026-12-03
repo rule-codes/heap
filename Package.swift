@@ -29,14 +29,7 @@ let package = Package(
             url: "https://github.com/rule-codes/index",
             branch: "main"
         ),
-        .package(
-            url: "https://github.com/rule-codes/buffer",
-            branch: "main"
-        ),
-        .package(
-            url: "https://github.com/rule-codes/buffer-linear",
-            branch: "main"
-        ),
+        .package(url: "https://github.com/rule-codes/buffer", branch: "main", traits: ["Linear"]),
         .package(
             url: "https://github.com/rule-codes/storage",
             branch: "main",
@@ -66,21 +59,12 @@ let package = Package(
                 .product(name: "Store", package: "store"),
                 .product(name: "Buffer", package: "buffer"),
 
-                .product(
-                    name: "Buffer Linear Primitive",
-                    package: "buffer-linear"
-                ),
+                .product(name: "Buffer Linear", package: "buffer"),
                 .product(name: "Storage", package: "storage"),
                 .product(name: "Memory", package: "memory"),
 
-                .product(
-                    name: "Memory Allocator",
-                    package: "memory"
-                ),
-                .product(
-                    name: "Memory Allocator Protocol",
-                    package: "memory"
-                ),
+                .product(name: "Memory Allocator", package: "memory"),
+                .product(name: "Memory Allocator Protocol", package: "memory"),
 
                 .product(name: "Index", package: "index"),
             ]
@@ -106,19 +90,10 @@ let package = Package(
             name: "Heap Test Support",
             dependencies: [
                 .target(name: "Heap"),
-                .product(
-                    name: "Buffer Test Support",
-                    package: "buffer"
-                ),
+                .product(name: "Buffer Test Support", package: "buffer"),
                 .product(name: "Index Test Support", package: "index"),
-                .product(
-                    name: "Collection Test Support",
-                    package: "collection"
-                ),
-                .product(
-                    name: "Sequence Test Support",
-                    package: "sequence"
-                ),
+                .product(name: "Collection Test Support", package: "collection"),
+                .product(name: "Sequence Test Support", package: "sequence"),
             ],
             path: "Tests/Support"
         ),
