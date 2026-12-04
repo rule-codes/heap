@@ -12,12 +12,7 @@ let package = Package(
         .visionOS(.v27),
     ],
     products: [
-
-        .library(name: "Heap Primitive", targets: ["Heap Primitive"]),
-        .library(name: "Heap", targets: ["Heap"]),
-
-        .library(name: "Heap Test Support", targets: ["Heap Test Support"]),
-
+        .library(name: "Heap", targets: ["Heap"])
     ],
     dependencies: [
         .package(
@@ -37,15 +32,6 @@ let package = Package(
         ),
         .package(url: "https://github.com/rule-codes/memory", branch: "main"),
 
-        .package(
-            url: "https://github.com/rule-codes/collection",
-            branch: "main"
-        ),
-        .package(
-            url: "https://github.com/rule-codes/sequence",
-            branch: "main"
-        ),
-
         .package(url: "https://github.com/rule-codes/cardinal", branch: "main"),
         .package(url: "https://github.com/rule-codes/ordinal", branch: "main"),
         .package(url: "https://github.com/rule-codes/tagged", branch: "main"),
@@ -53,7 +39,7 @@ let package = Package(
     targets: [
 
         .target(
-            name: "Heap Primitive",
+            name: "Heap",
             dependencies: [
 
                 .product(name: "Store", package: "store"),
@@ -70,32 +56,13 @@ let package = Package(
             ]
         ),
 
-        .target(
-            name: "Heap",
-            dependencies: [
-                .target(name: "Heap Primitive")
-            ]
-        ),
-
         .testTarget(
             name: "Heap Tests",
             dependencies: [
                 .target(name: "Heap"),
-                .target(name: "Heap Test Support"),
-                .product(name: "Index Test Support", package: "index"),
-            ]
-        ),
-
-        .target(
-            name: "Heap Test Support",
-            dependencies: [
-                .target(name: "Heap"),
                 .product(name: "Buffer Test Support", package: "buffer"),
                 .product(name: "Index Test Support", package: "index"),
-                .product(name: "Collection Test Support", package: "collection"),
-                .product(name: "Sequence Test Support", package: "sequence"),
-            ],
-            path: "Tests/Support"
+            ]
         ),
 
         .testTarget(
