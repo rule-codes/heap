@@ -4,7 +4,6 @@ import Buffer_Test_Support
 import Heap
 import Index
 import Memory
-import Memory_Allocator
 import Storage
 import Testing
 
