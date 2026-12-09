@@ -1,6 +1,6 @@
 # heap
 
-Use this package when elements, including `~Copyable` ones, must leave smallest first, whatever order they arrived in: a priority queue ordered by the element's own `<`. Start from `Heap<E>`, which grows on demand in a heap-allocated contiguous column. `Heap<E>` is a `__Heap<S>` over `Buffer<Storage<Memory.Allocator<Memory.Heap>>.Contiguous<E>>.Linear`. When elements must leave in arrival order instead, use the sibling swift-queue.
+Use this package when elements, including `~Copyable` ones, must leave smallest first, whatever order they arrived in: a priority queue ordered by the element's own `<`. Start from `Heap<E>`, which grows on demand in a heap-allocated contiguous column. `Heap<E>` is a `__Heap<S>` over `Buffer<Storage<Memory.Allocator<Memory.Heap>>.Contiguous<E>>.Linear`. When elements must leave in arrival order instead, use the sibling queue.
 
 ## Laws
 
