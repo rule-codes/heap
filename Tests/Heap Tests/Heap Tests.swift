@@ -131,3 +131,17 @@ extension `Heap Tests`.`Edge Case` {
         }
     }
 }
+
+extension `Heap Tests`.Unit {
+    @Test
+    func `forEach visits every element once and leaves the heap unchanged`() {
+        var heap = Heap<Int>()
+        for value in [42, 3, 25, 7, 3, 19] { heap.push(value) }
+        var visited: [Int] = []
+        heap.forEach { visited.append($0) }
+        #expect(visited.sorted() == [3, 3, 7, 19, 25, 42])
+        var drained: [Int] = []
+        while let next = heap.pop() { drained.append(next) }
+        #expect(drained == [3, 3, 7, 19, 25, 42])
+    }
+}

@@ -42,6 +42,19 @@ extension __Heap where S: ~Copyable, S: Store.`Protocol` & Buffer.`Protocol` {
     }
 }
 
+extension __Heap where S: ~Copyable, S: Store.`Protocol` & Buffer.`Protocol` {
+
+    @inlinable
+    public func forEach(_ body: (borrowing S.Element) -> Void) {
+        var slot: Index<S.Element> = .zero
+        let end = count.map(Ordinal.init)
+        while slot < end {
+            body(column[slot])
+            slot = slot.successor.saturating()
+        }
+    }
+}
+
 extension __Heap
 where
     S: ~Copyable,
