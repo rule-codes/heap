@@ -1,6 +1,32 @@
 # heap
 
-Use this package when elements, including `~Copyable` ones, must leave smallest first, whatever order they arrived in: a priority queue ordered by the element's own `<`. Start from `Heap<E>`, which grows on demand in a heap-allocated contiguous column. `Heap<E>` is a `__Heap<S>` over `Buffer<Storage<Memory.Allocator<Memory.Heap>>.Contiguous<E>>.Linear`. When elements must leave in arrival order instead, use the sibling queue.
+Use this package when elements, including ~Copyable ones, must leave smallest first, whatever order they arrived in: a priority queue ordered by the element's own <.
+
+Class: atom.
+
+## Products
+
+- `Heap` (library)
+- `Heap Bucket` (library)
+
+## Traits
+
+- `Bitset`
+
+## Platforms
+
+- macOS 27
+- iOS 27
+- tvOS 27
+- watchOS 27
+- visionOS 27
+
+## Interface
+
+### Heap
+
+- `Heap` (typealias)
+- `__Heap` (struct)
 
 ## Laws
 
@@ -10,3 +36,5 @@ Use this package when elements, including `~Copyable` ones, must leave smallest 
 - `pop()` returns `nil` exactly when the heap is empty, and leaves the heap unchanged.
 - Growth past `minimumCapacity` reallocates and keeps the min-first order.
 - `take()` hands back the column in implicit binary-heap layout, not in sorted order: the children of slot `k` sit at `2k + 1` and `2k + 2` and neither is smaller than slot `k`.
+- `Heap<E>.Bucket`, in the target `Heap Bucket` behind the trait `Bitset`, is a bucket queue over a small bounded key: `pop()` gives the oldest element of the largest non-empty key, so equal keys leave in arrival order. `pop(key:)` gives the oldest element of one key. Both return `nil` when no element waits.
+- The number of keys is fixed when the bucket queue is made; a key at or above it stops the program. `push`, `pop(key:)`, `count` and `isEmpty` take O(1); `pop()` takes O(keys / 64) to find the largest non-empty key, and no allocation once the ring of its key has grown.

@@ -12,7 +12,11 @@ let package = Package(
         .visionOS(.v27),
     ],
     products: [
-        .library(name: "Heap", targets: ["Heap"])
+        .library(name: "Heap", targets: ["Heap"]),
+        .library(name: "Heap Bucket", targets: ["Heap Bucket"]),
+    ],
+    traits: [
+        .trait(name: "Bitset", description: "Heap Bucket: a bucket queue over a small bounded key, over Bitset")
     ],
     dependencies: [
         .package(
@@ -24,7 +28,7 @@ let package = Package(
             url: "https://github.com/rule-codes/index",
             branch: "main"
         ),
-        .package(url: "https://github.com/rule-codes/buffer", branch: "main", traits: ["Linear"]),
+        .package(url: "https://github.com/rule-codes/buffer", branch: "main", traits: ["Linear", "Ring"]),
         .package(
             url: "https://github.com/rule-codes/storage",
             branch: "main",
@@ -34,6 +38,7 @@ let package = Package(
 
         .package(url: "https://github.com/rule-codes/cardinal", branch: "main"),
         .package(url: "https://github.com/rule-codes/tagged", branch: "main"),
+        .package(url: "https://github.com/rule-codes/bitset", branch: "main"),
     ],
     targets: [
 
@@ -60,6 +65,22 @@ let package = Package(
                 .product(name: "Index Test Support", package: "index"),
                 .product(name: "Cardinal", package: "cardinal"),
                 .product(name: "Tagged", package: "tagged"),
+            ]
+        ),
+
+        .target(
+            name: "Heap Bucket",
+            dependencies: [
+                .target(name: "Heap"),
+                .product(name: "Buffer Ring", package: "buffer"),
+                .product(name: "Bitset", package: "bitset"),
+            ]
+        ),
+
+        .testTarget(
+            name: "Heap Bucket Tests",
+            dependencies: [
+                .target(name: "Heap Bucket")
             ]
         ),
     ],
