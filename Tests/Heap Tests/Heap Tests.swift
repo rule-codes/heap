@@ -93,7 +93,7 @@ extension `Heap Tests`.Unit {
 }
 
 extension `Heap Tests`.`Edge Case` {
-    @Test
+    @Test(.timeLimit(.minutes(1)))
     func `min on an empty heap stops at its precondition`() async {
         await #expect(processExitsWith: .failure) {
             let heap = Heap<Int>()
