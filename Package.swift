@@ -72,8 +72,8 @@ let package = Package(
             name: "Heap Bucket",
             dependencies: [
                 .target(name: "Heap"),
-                .product(name: "Buffer Ring", package: "buffer"),
-                .product(name: "Bitset", package: "bitset"),
+                .product(name: "Buffer Ring", package: "buffer", condition: .when(traits: ["Bitset"])),
+                .product(name: "Bitset", package: "bitset", condition: .when(traits: ["Bitset"])),
             ]
         ),
 
