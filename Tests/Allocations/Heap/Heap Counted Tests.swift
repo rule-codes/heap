@@ -68,6 +68,16 @@
         }
 
         @Test
+        func `__Heap.forEach(_:) by hand`() {
+            let heap = Self.filled()
+            var sum = 0
+            Self.record("__Heap.forEach(_:)", expected: 0) {
+                heap.forEach { sum &+= $0 }
+            }
+            Benchmark.consume(sum)
+        }
+
+        @Test
         func `__Heap.take() by hand`() {
             var first: Heap::Heap<Swift.Int>? = Self.filled()
             var second: Heap::Heap<Swift.Int>? = Self.filled()
