@@ -62,7 +62,6 @@ let package = Package(
             dependencies: [
                 .target(name: "Heap"),
                 .product(name: "Buffer Test Support", package: "buffer"),
-                .product(name: "Index Test Support", package: "index"),
                 .product(name: "Cardinal", package: "cardinal"),
                 .product(name: "Tagged", package: "tagged"),
             ]
