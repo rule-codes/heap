@@ -16,12 +16,6 @@ public struct __Heap<S: ~Copyable>: ~Copyable {
     public init(column: consuming S) { self.column = column }
 }
 
-extension __Heap where S: ~Copyable {
-
-    @inlinable
-    public consuming func take() -> S { column }
-}
-
 extension __Heap: Copyable where S: Copyable {}
 extension __Heap: Sendable where S: Sendable & ~Copyable {}
 
@@ -36,7 +30,7 @@ extension __Heap where S: ~Copyable, S: Store.`Protocol` & Buffer.`Protocol` {
     @inlinable
     public var min: S.Element {
         _read {
-            precondition(!column.isEmpty, "min requires a non-empty heap")
+            precondition(!column.isEmpty)
             yield column[0]
         }
     }

@@ -14,7 +14,7 @@
         @inlinable
         public init(keys: Cardinal) {
             let width = Int(bitPattern: keys)
-            precondition(width > 0, "a bucket queue needs at least one key")
+            precondition(width > 0)
             var rings = Buffer<Storage<Memory.Allocator<Memory.Heap>>.Contiguous<Ring?>>.Linear(
                 minimumCapacity: Index<Ring?>.Count(keys)
             )
@@ -23,7 +23,7 @@
             do {
                 occupied = try Bitset(capacity: keys)
             } catch {
-                preconditionFailure("a bitset of \(width) keys")
+                preconditionFailure()
             }
             self.init(rings: rings, occupied: occupied, keys: width)
         }
@@ -36,7 +36,7 @@
 
         @inlinable
         package func slot(_ key: Ordinal) -> Index<Ring?> {
-            precondition(Int(bitPattern: key) < keys, "key out of range")
+            precondition(Int(bitPattern: key) < keys)
             return Index(key)
         }
 
@@ -85,7 +85,7 @@
                     _ = try occupied.remove(key)
                 }
             } catch {
-                preconditionFailure("key \(Int(bitPattern: key)) lies inside the bitset")
+                preconditionFailure()
             }
         }
     }

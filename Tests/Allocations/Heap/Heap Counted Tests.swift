@@ -76,18 +76,5 @@
             }
             Benchmark.consume(sum)
         }
-
-        @Test
-        func `__Heap.take() by hand`() {
-            var first: Heap::Heap<Swift.Int>? = Self.filled()
-            var second: Heap::Heap<Swift.Int>? = Self.filled()
-            Self.record("__Heap.take()", expected: 0) {
-                if let heap = first.take() {
-                    Benchmark.consume(heap.take())
-                } else if let heap = second.take() {
-                    Benchmark.consume(heap.take())
-                }
-            }
-        }
     }
 #endif
