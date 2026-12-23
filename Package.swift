@@ -14,6 +14,7 @@ let package = Package(
     products: [
         .library(name: "Heap", targets: ["Heap"]),
         .library(name: "Heap Bucket", targets: ["Heap Bucket"]),
+        .library(name: "Heap Double Ended", targets: ["Heap Double Ended"]),
     ],
     traits: [
         .trait(name: "Bitset", description: "Heap Bucket: a bucket queue over a small bounded key, over Bitset")
@@ -80,6 +81,28 @@ let package = Package(
             name: "Heap Bucket Tests",
             dependencies: [
                 .target(name: "Heap Bucket")
+            ]
+        ),
+
+        .target(
+            name: "Heap Double Ended",
+            dependencies: [
+                .target(name: "Heap"),
+                .product(name: "Buffer", package: "buffer"),
+                .product(name: "Buffer Linear", package: "buffer"),
+                .product(name: "Index", package: "index"),
+                .product(name: "Memory", package: "memory"),
+                .product(name: "Storage", package: "storage"),
+                .product(name: "Store", package: "store"),
+            ]
+        ),
+
+        .testTarget(
+            name: "Heap Double Ended Tests",
+            dependencies: [
+                .target(name: "Heap Double Ended"),
+                .product(name: "Buffer Test Support", package: "buffer"),
+                .product(name: "Index", package: "index"),
             ]
         ),
     ],
