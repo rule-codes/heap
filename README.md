@@ -11,11 +11,13 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 - `.package(url: "https://github.com/rule-codes/heap", branch: "main")`
 - `.product(name: "Heap", package: "heap")`
 - `.product(name: "Heap Bucket", package: "heap")`
+- `.product(name: "Heap Double Ended", package: "heap")`
 
 ## Products
 
 - `Heap` (library)
 - `Heap Bucket` (library)
+- `Heap Double Ended` (library)
 
 ## Traits
 
@@ -41,3 +43,8 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 - `__Heap.Bucket` (typealias)
 - `__HeapBucket` (struct)
 - `__HeapBucket.Ring` (typealias)
+
+### Heap_Double_Ended
+
+- `__Heap.DoubleEnded` (typealias)
+- `__HeapDoubleEnded` (struct)
