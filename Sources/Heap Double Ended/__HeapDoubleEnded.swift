@@ -90,12 +90,19 @@ where
     }
 
     @inlinable
-    public mutating func removeAll(where shouldBeRemoved: (borrowing S.Element) -> Bool) {
+    public mutating func removeAll<Failure: Swift::Error>(
+        where shouldBeRemoved: (borrowing S.Element) throws(Failure) -> Bool
+    ) throws(Failure) {
         let n = Int(clamping: count)
         var kept = 0
-        for k in 0..<n where !shouldBeRemoved(column[slot(k)]) {
-            if kept < k { column.swapAt(slot(kept), slot(k)) }
-            kept += 1
+        do throws(Failure) {
+            for k in 0..<n where try !shouldBeRemoved(column[slot(k)]) {
+                if kept < k { column.swapAt(slot(kept), slot(k)) }
+                kept += 1
+            }
+        } catch {
+            order()
+            throw error
         }
         if kept == n { return }
         for k in (kept..<n).reversed() { _ = column.move(at: slot(k)) }
@@ -213,6 +220,19 @@ extension __HeapDoubleEnded where S: ~Copyable {
     ) where S == Buffer<Storage<Memory.Allocator<Resource>>.Contiguous<E>>.Linear {
         self.init(minimumCapacity: Index<E>.Count(UInt(elements.underestimatedCount)))
         push(contentsOf: elements)
+    }
+
+    @inlinable
+    public func clone<E, Resource: Memory.Growable & ~Copyable>() -> Self
+    where S == Buffer<Storage<Memory.Allocator<Resource>>.Contiguous<E>>.Linear {
+        Self(ordered: column.clone())
+    }
+
+    @inlinable
+    public mutating func reserve<E: ~Copyable, Resource: Memory.Growable & ~Copyable>(
+        minimum: Index<E>.Count
+    ) where S == Buffer<Storage<Memory.Allocator<Resource>>.Contiguous<E>>.Linear {
+        column.reserve(minimum: minimum)
     }
 
     @inlinable

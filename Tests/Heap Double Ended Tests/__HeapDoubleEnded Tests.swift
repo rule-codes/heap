@@ -127,6 +127,41 @@ struct `__HeapDoubleEnded Tests` {
     }
 
     @Test
+    func `removeAll(where:) that throws removes nothing and keeps the heap order`() {
+        struct Stop: Swift::Error {}
+        var heap = Heap<Int>.DoubleEnded(0..<50)
+        #expect(throws: Stop.self) {
+            try heap.removeAll { element throws(Stop) in
+                if element == 40 { throw Stop() }
+                return element.isMultiple(of: 3)
+            }
+        }
+        let (elements, ordered) = (heap.layout.sorted(), heap.layout.isOrdered)
+        #expect(elements == Array(0..<50))
+        #expect(ordered)
+    }
+
+    @Test
+    func `a clone has the same layout and is unchanged when the original is`() {
+        var heap = Heap<Int>.DoubleEnded([42, 3, 25, 7, 3, 19])
+        let layout = heap.layout
+        let clone = heap.clone()
+        _ = heap.pop(from: .back)
+        heap.push(1)
+        let kept = clone.layout
+        #expect(kept == layout)
+    }
+
+    @Test
+    func `reserve keeps the elements and their layout`() {
+        var heap = Heap<Int>.DoubleEnded([42, 3, 25, 7, 3, 19])
+        let layout = heap.layout
+        heap.reserve(minimum: 1_000)
+        let kept = heap.layout
+        #expect(kept == layout)
+    }
+
+    @Test
     func `~Copyable elements build, push, replace, leave and are removed`() {
         var column = Buffer<Storage<Memory.Allocator<Memory.Heap>>.Contiguous<Job>>.Linear(minimumCapacity: 4)
         for priority in [5, 1, 9, 7, 3] { column.append(Job(priority)) }

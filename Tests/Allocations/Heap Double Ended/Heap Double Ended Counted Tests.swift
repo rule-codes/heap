@@ -50,6 +50,23 @@
         }
 
         @Test
+        func `__HeapDoubleEnded.clone() by hand`() {
+            let heap = Self.filled()
+            Self.record("__HeapDoubleEnded.clone()", expected: 1) {
+                Benchmark.consume(heap.clone())
+            }
+        }
+
+        @Test
+        func `__HeapDoubleEnded.reserve(minimum:) by hand`() {
+            var heap = Self.filled()
+            Self.record("__HeapDoubleEnded.reserve(minimum:)", expected: 0) {
+                heap.reserve(minimum: Self.capacity)
+            }
+            Benchmark.consume(heap.count)
+        }
+
+        @Test
         func `__HeapDoubleEnded.push(_:) by hand`() {
             var heap = Self.filled()
             Self.record("__HeapDoubleEnded.push(_:)", expected: 0) {
