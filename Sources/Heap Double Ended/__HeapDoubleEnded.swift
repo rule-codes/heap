@@ -50,12 +50,6 @@ where
 {
 
     @inlinable
-    public init(column: consuming S) {
-        self.init(ordered: column)
-        order()
-    }
-
-    @inlinable
     public var max: S.Element {
         _read {
             precondition(!column.isEmpty)
@@ -64,35 +58,71 @@ where
     }
 
     @inlinable
-    public mutating func pop(from position: Buffer.Position) -> S.Element? {
+    package func slot(_ k: Int) -> Index<S.Element> {
+        Index(Ordinal(UInt(k)))
+    }
+
+    @inlinable
+    package func place(of position: Buffer.Position) -> Int {
+        let n = Int(clamping: count)
+        return switch position {
+        case .front: 0
+        case .back where n < 3: Swift.max(n - 1, 0)
+        case .back: column[slot(1)] < column[slot(2)] ? 2 : 1
+        }
+    }
+}
+
+extension __HeapDoubleEnded where S: ~Copyable {
+
+    @inlinable
+    public init<E: ~Copyable & Swift::Comparable, Resource: Memory.Growable & ~Copyable>(
+        column: consuming S
+    ) where S == Buffer<Storage<Memory.Allocator<Resource>>.Contiguous<E>>.Linear {
+        self.init(ordered: column)
+        order()
+    }
+
+    @inlinable
+    public mutating func pop<E: ~Copyable & Swift::Comparable, Resource: Memory.Growable & ~Copyable>(
+        from position: Buffer.Position
+    ) -> E? where S == Buffer<Storage<Memory.Allocator<Resource>>.Contiguous<E>>.Linear {
         let n = Int(clamping: count)
         if n == 0 { return nil }
         let place = place(of: position)
         if place < n - 1 { column.swapAt(slot(place), slot(n - 1)) }
         let element = column.move(at: slot(n - 1))
-        lower(from: place, over: n - 1)
+        lower(from: place)
         return element
     }
 
     @inlinable
-    public mutating func replace(
+    public mutating func replace<
+        E: ~Copyable & Swift::Comparable,
+        Resource: Memory.Growable & ~Copyable
+    >(
         at position: Buffer.Position,
-        with element: consuming S.Element
-    ) -> S.Element {
+        with element: consuming E
+    ) -> E where S == Buffer<Storage<Memory.Allocator<Resource>>.Contiguous<E>>.Linear {
         precondition(!column.isEmpty)
         let place = place(of: position)
         swap(&column[slot(place)], &element)
         if place > 0, column[slot(place)] < column[slot(0)] {
             column.swapAt(slot(place), slot(0))
         }
-        lower(from: place, over: Int(clamping: count))
+        lower(from: place)
         return element
     }
 
     @inlinable
-    public mutating func removeAll<Failure: Swift::Error>(
-        where shouldBeRemoved: (borrowing S.Element) throws(Failure) -> Bool
-    ) throws(Failure) {
+    public mutating func removeAll<
+        E: ~Copyable & Swift::Comparable,
+        Resource: Memory.Growable & ~Copyable,
+        Failure: Swift::Error
+    >(
+        where shouldBeRemoved: (borrowing E) throws(Failure) -> Bool
+    ) throws(Failure)
+    where S == Buffer<Storage<Memory.Allocator<Resource>>.Contiguous<E>>.Linear {
         let n = Int(clamping: count)
         var kept = 0
         do throws(Failure) {
@@ -108,93 +138,51 @@ where
         for k in (kept..<n).reversed() { _ = column.move(at: slot(k)) }
         order()
     }
-}
-
-extension __HeapDoubleEnded
-where
-    S: ~Copyable,
-    S: Store.`Protocol` & Buffer.`Protocol`,
-    S.Element: Swift::Comparable
-{
 
     @inlinable
-    package func slot(_ k: Int) -> Index<S.Element> {
-        Index(Ordinal(UInt(k)))
-    }
-
-    @inlinable
-    package func end(of k: Int) -> Buffer.Position {
-        (k + 1).leadingZeroBitCount.isMultiple(of: 2) ? .back : .front
-    }
-
-    @inlinable
-    package func place(of position: Buffer.Position) -> Int {
-        let n = Int(clamping: count)
-        return switch position {
-        case .front: 0
-        case .back where n < 3: Swift.max(n - 1, 0)
-        case .back: precedes(2, 1, toward: .back) ? 2 : 1
+    package mutating func raise<
+        E: ~Copyable & Swift::Comparable,
+        Resource: Memory.Growable & ~Copyable
+    >(
+        from k: Int
+    ) where S == Buffer<Storage<Memory.Allocator<Resource>>.Contiguous<E>>.Linear {
+        var span = column.mutableSpan()
+        span.withUnsafeMutableBufferPointer { elements in
+            unsafe Self.raise(elements, from: k)
         }
     }
 
     @inlinable
-    package func precedes(_ i: Int, _ j: Int, toward end: Buffer.Position) -> Bool {
-        switch end {
-        case .front: column[slot(i)] < column[slot(j)]
-        case .back: column[slot(j)] < column[slot(i)]
+    package mutating func lower<
+        E: ~Copyable & Swift::Comparable,
+        Resource: Memory.Growable & ~Copyable
+    >(
+        from k: Int
+    ) where S == Buffer<Storage<Memory.Allocator<Resource>>.Contiguous<E>>.Linear {
+        var span = column.mutableSpan()
+        span.withUnsafeMutableBufferPointer { elements in
+            unsafe Self.lower(elements, from: k)
         }
     }
 
     @inlinable
-    package mutating func raise(from k: Int) {
-        guard k > 0 else { return }
-        let parent = (k - 1) / 2
-        var child = k
-        var end = end(of: k)
-        if precedes(parent, k, toward: end) {
-            column.swapAt(slot(parent), slot(k))
-            child = parent
-            end = self.end(of: parent)
-        }
-        while child > 2 {
-            let grandparent = (child - 3) / 4
-            guard precedes(child, grandparent, toward: end) else { return }
-            column.swapAt(slot(child), slot(grandparent))
-            child = grandparent
+    package mutating func order<
+        E: ~Copyable & Swift::Comparable,
+        Resource: Memory.Growable & ~Copyable
+    >() where S == Buffer<Storage<Memory.Allocator<Resource>>.Contiguous<E>>.Linear {
+        var span = column.mutableSpan()
+        span.withUnsafeMutableBufferPointer { elements in
+            for k in (0..<elements.count / 2).reversed() { unsafe Self.lower(elements, from: k) }
         }
     }
 
     @inlinable
-    package mutating func lower(from k: Int, over n: Int) {
-        let end = end(of: k)
-        var top = k
-        while 2 * top + 1 < n {
-            let child = 2 * top + 1
-            let grandchild = 2 * child + 1
-            var first = grandchild + 3 < n ? grandchild : child
-            if first == child, child + 1 < n, precedes(child + 1, child, toward: end) { first = child + 1 }
-            for k in grandchild..<Swift.max(grandchild, Swift.min(grandchild + 4, n))
-            where k != first && precedes(k, first, toward: end) {
-                first = k
-            }
-            guard precedes(first, top, toward: end) else { return }
-            column.swapAt(slot(first), slot(top))
-            if first < grandchild { return }
-            let parent = (first - 1) / 2
-            if precedes(parent, first, toward: end) { column.swapAt(slot(parent), slot(first)) }
-            top = first
-        }
-    }
-
-    @inlinable
-    package mutating func order() {
-        let n = Int(clamping: count)
-        if n < 2 { return }
-        for k in (0..<n / 2).reversed() { lower(from: k, over: n) }
-    }
-
-    @inlinable
-    package mutating func order(after old: Int) {
+    package mutating func order<
+        E: ~Copyable & Swift::Comparable,
+        Resource: Memory.Growable & ~Copyable
+    >(
+        after old: Int
+    ) where S == Buffer<Storage<Memory.Allocator<Resource>>.Contiguous<E>>.Linear {
         let n = Int(clamping: count)
         let depth = Int.bitWidth - n.leadingZeroBitCount
         if (n - old) * depth < 2 * n {
@@ -202,6 +190,122 @@ where
         } else {
             order()
         }
+    }
+}
+
+extension __HeapDoubleEnded where S: ~Copyable {
+
+    @inlinable
+    package static func isMinLevel(_ k: Int) -> Bool {
+        !(k + 1).leadingZeroBitCount.isMultiple(of: 2)
+    }
+
+    @inlinable
+    package static func raise<E: ~Copyable & Swift::Comparable>(
+        _ elements: UnsafeMutableBufferPointer<E>,
+        from k: Int
+    ) {
+        guard k > 0 else { return }
+        let parent = (k - 1) / 2
+        var isMin = isMinLevel(k)
+        var hole = k
+        let value = unsafe elements.moveElement(from: k)
+        if isMin ? unsafe elements[parent] < value : unsafe value < elements[parent] {
+            unsafe elements.initializeElement(at: hole, to: elements.moveElement(from: parent))
+            hole = parent
+            isMin.toggle()
+        }
+        while hole > 2 {
+            let grandparent = (hole - 3) / 4
+            guard isMin ? unsafe value < elements[grandparent] : unsafe elements[grandparent] < value
+            else { break }
+            unsafe elements.initializeElement(at: hole, to: elements.moveElement(from: grandparent))
+            hole = grandparent
+        }
+        unsafe elements.initializeElement(at: hole, to: value)
+    }
+
+    @inlinable
+    package static func lower<E: ~Copyable & Swift::Comparable>(
+        _ elements: UnsafeMutableBufferPointer<E>,
+        from k: Int
+    ) {
+        guard 2 * k + 1 < elements.count else { return }
+        if isMinLevel(k) {
+            unsafe lower(elements, from: k, isMin: true)
+        } else {
+            unsafe lower(elements, from: k, isMin: false)
+        }
+    }
+
+    @inlinable
+    @inline(__always)
+    package static func precedes<E: ~Copyable & Swift::Comparable>(
+        _ a: borrowing E,
+        _ b: borrowing E,
+        isMin: Bool
+    ) -> Bool {
+        isMin ? a < b : b < a
+    }
+
+    @inlinable
+    @inline(__always)
+    package static func lower<E: ~Copyable & Swift::Comparable>(
+        _ elements: UnsafeMutableBufferPointer<E>,
+        from k: Int,
+        isMin: Bool
+    ) {
+        let n = elements.count
+        var hole = k
+        var value = unsafe elements.moveElement(from: k)
+        var grandchild = 4 * hole + 3
+
+        while grandchild + 3 < n {
+            var first = grandchild
+            if unsafe precedes(elements[grandchild + 1], elements[first], isMin: isMin) {
+                first = grandchild + 1
+            }
+            var second = grandchild + 2
+            if unsafe precedes(elements[grandchild + 3], elements[second], isMin: isMin) {
+                second = grandchild + 3
+            }
+            if unsafe precedes(elements[second], elements[first], isMin: isMin) { first = second }
+            guard unsafe precedes(elements[first], value, isMin: isMin) else {
+                unsafe elements.initializeElement(at: hole, to: value)
+                return
+            }
+            unsafe elements.initializeElement(at: hole, to: elements.moveElement(from: first))
+            hole = first
+            grandchild = 4 * hole + 3
+            let parent = (hole - 1) / 2
+            if unsafe precedes(elements[parent], value, isMin: isMin) {
+                unsafe swap(&elements[parent], &value)
+            }
+        }
+
+        let child = 2 * hole + 1
+        if child < n {
+            var first = child
+            if child + 1 < n, unsafe precedes(elements[child + 1], elements[first], isMin: isMin) {
+                first = child + 1
+            }
+            var next = grandchild
+            while next < n {
+                if unsafe precedes(elements[next], elements[first], isMin: isMin) { first = next }
+                next += 1
+            }
+            if unsafe precedes(elements[first], value, isMin: isMin) {
+                unsafe elements.initializeElement(at: hole, to: elements.moveElement(from: first))
+                hole = first
+                if first >= grandchild {
+                    let parent = (first - 1) / 2
+                    if unsafe precedes(elements[parent], value, isMin: isMin) {
+                        unsafe swap(&elements[parent], &value)
+                    }
+                }
+            }
+        }
+        unsafe elements.initializeElement(at: hole, to: value)
     }
 }
 

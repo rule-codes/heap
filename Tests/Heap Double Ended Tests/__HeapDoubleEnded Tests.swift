@@ -17,6 +17,23 @@ extension Job {
     }
 }
 
+private final class Tally {
+    var ended: [Int] = []
+}
+
+private struct Token: ~Copyable, Swift::Comparable {
+    let priority: Int
+    let tally: Tally
+    deinit { tally.ended.append(priority) }
+
+    static func < (lhs: borrowing Self, rhs: borrowing Self) -> Bool {
+        lhs.priority < rhs.priority
+    }
+    static func == (lhs: borrowing Self, rhs: borrowing Self) -> Bool {
+        lhs.priority == rhs.priority
+    }
+}
+
 private struct Ticket {
     let priority: Int
     let id: Int
@@ -182,6 +199,22 @@ struct `__HeapDoubleEnded Tests` {
         var priorities: [Int] = []
         while let job = heap.pop(from: .back) { priorities.append(job.priority) }
         #expect(priorities == [7, 5, 3, 1])
+    }
+
+    @Test
+    func `sifting never loses or repeats an element`() {
+        let tally = Tally()
+        do {
+            var column = Buffer<Storage<Memory.Allocator<Memory.Heap>>.Contiguous<Token>>.Linear(minimumCapacity: 4)
+            for k in 0..<200 { column.append(Token(priority: (k * 73) % 200, tally: tally)) }
+            var heap = Heap<Token>.DoubleEnded(column: column)
+            for k in 200..<300 { heap.push(Token(priority: k, tally: tally)) }
+            for k in 0..<100 { _ = heap.pop(from: k.isMultiple(of: 2) ? .front : .back) }
+            let held = heap.count
+            #expect(held == Index<Token>.Count(200))
+            #expect(tally.ended.count == 100)
+        }
+        #expect(tally.ended.sorted() == Array(0..<300))
     }
 
     @Test
