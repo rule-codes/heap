@@ -78,7 +78,7 @@
         @Test
         func `__HeapDoubleEnded.push(contentsOf:) by hand`() {
             var heap = Self.filled()
-            Self.record("__HeapDoubleEnded.push(contentsOf:)", expected: 0) {
+            Self.record("__HeapDoubleEnded.push(contentsOf: some Swift::Sequence<E>)", expected: 0) {
                 heap.push(contentsOf: 0..<Self.element)
             }
             Benchmark.consume(heap.count)
@@ -87,7 +87,7 @@
         @Test
         func `__HeapDoubleEnded.push(contentsOf:) with a column by hand`() {
             var heap = Self.filled()
-            Self.record("__HeapDoubleEnded.push(contentsOf:)", expected: 1) {
+            Self.record("__HeapDoubleEnded.push(contentsOf: S)", expected: 1) {
                 heap.push(contentsOf: Self.column())
             }
             Benchmark.consume(heap.count)
