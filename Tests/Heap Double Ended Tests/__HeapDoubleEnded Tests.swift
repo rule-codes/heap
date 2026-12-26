@@ -290,6 +290,21 @@ struct `__HeapDoubleEnded Tests` {
         }
     }
 
+    @Test
+    func `every size up to six hundred builds an ordered heap that keeps each element`() {
+        var failures: [Int] = []
+        for size in 0...600 {
+            let array = (0..<size).map { ($0 &* 7919 &+ 3) % 251 }
+            let built = Heap<Int>.DoubleEnded(array)
+            var grown = Heap<Int>.DoubleEnded()
+            grown.push(contentsOf: array)
+            for layout in [built.layout, grown.layout] where !layout.isOrdered || layout.sorted() != array.sorted() {
+                failures.append(size)
+            }
+        }
+        #expect(failures == [])
+    }
+
     @Test(arguments: [(0, 1), (1, 1), (2, 2), (3, 3), (4, 4), (5, 5), (8, 2)])
     func `every small array builds an ordered heap that gives up both ends`(length: Int, values: Int) {
         var failures: [[Int]] = []

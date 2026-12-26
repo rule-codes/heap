@@ -172,7 +172,7 @@ extension __HeapDoubleEnded where S: ~Copyable {
     >() where S == Buffer<Storage<Memory.Allocator<Resource>>.Contiguous<E>>.Linear {
         var span = column.mutableSpan()
         span.withUnsafeMutableBufferPointer { elements in
-            for k in (0..<elements.count / 2).reversed() { unsafe Self.lower(elements, from: k) }
+            unsafe Self.order(elements)
         }
     }
 
@@ -239,6 +239,33 @@ extension __HeapDoubleEnded where S: ~Copyable {
     }
 
     @inlinable
+    package static func order<E: ~Copyable & Swift::Comparable>(
+        _ elements: UnsafeMutableBufferPointer<E>
+    ) {
+        var end = elements.count / 2
+        guard end > 0 else { return }
+        var level = Int.bitWidth - 1 - end.leadingZeroBitCount
+        while level >= 0 {
+            let start = (1 &<< level) - 1
+            if level.isMultiple(of: 2) {
+                var k = end
+                while k > start {
+                    k &-= 1
+                    unsafe lower(elements, from: k, isMin: true)
+                }
+            } else {
+                var k = end
+                while k > start {
+                    k &-= 1
+                    unsafe lower(elements, from: k, isMin: false)
+                }
+            }
+            end = start
+            level -= 1
+        }
+    }
+
+    @inlinable
     @inline(__always)
     package static func precedes<E: ~Copyable & Swift::Comparable>(
         _ a: borrowing E,
@@ -258,16 +285,16 @@ extension __HeapDoubleEnded where S: ~Copyable {
         let n = elements.count
         var hole = k
         var value = unsafe elements.moveElement(from: k)
-        var grandchild = 4 * hole + 3
+        var grandchild = 4 &* hole &+ 3
 
-        while grandchild + 3 < n {
+        while grandchild < n &- 3 {
             var first = grandchild
-            if unsafe precedes(elements[grandchild + 1], elements[first], isMin: isMin) {
-                first = grandchild + 1
+            if unsafe precedes(elements[grandchild &+ 1], elements[first], isMin: isMin) {
+                first = grandchild &+ 1
             }
-            var second = grandchild + 2
-            if unsafe precedes(elements[grandchild + 3], elements[second], isMin: isMin) {
-                second = grandchild + 3
+            var second = grandchild &+ 2
+            if unsafe precedes(elements[grandchild &+ 3], elements[second], isMin: isMin) {
+                second = grandchild &+ 3
             }
             if unsafe precedes(elements[second], elements[first], isMin: isMin) { first = second }
             guard unsafe precedes(elements[first], value, isMin: isMin) else {
@@ -276,29 +303,29 @@ extension __HeapDoubleEnded where S: ~Copyable {
             }
             unsafe elements.initializeElement(at: hole, to: elements.moveElement(from: first))
             hole = first
-            grandchild = 4 * hole + 3
-            let parent = (hole - 1) / 2
+            grandchild = 4 &* hole &+ 3
+            let parent = (hole &- 1) &>> 1
             if unsafe precedes(elements[parent], value, isMin: isMin) {
                 unsafe swap(&elements[parent], &value)
             }
         }
 
-        let child = 2 * hole + 1
+        let child = 2 &* hole &+ 1
         if child < n {
             var first = child
-            if child + 1 < n, unsafe precedes(elements[child + 1], elements[first], isMin: isMin) {
-                first = child + 1
+            if child &+ 1 < n, unsafe precedes(elements[child &+ 1], elements[first], isMin: isMin) {
+                first = child &+ 1
             }
             var next = grandchild
             while next < n {
                 if unsafe precedes(elements[next], elements[first], isMin: isMin) { first = next }
-                next += 1
+                next &+= 1
             }
             if unsafe precedes(elements[first], value, isMin: isMin) {
                 unsafe elements.initializeElement(at: hole, to: elements.moveElement(from: first))
                 hole = first
                 if first >= grandchild {
-                    let parent = (first - 1) / 2
+                    let parent = (first &- 1) &>> 1
                     if unsafe precedes(elements[parent], value, isMin: isMin) {
                         unsafe swap(&elements[parent], &value)
                     }
@@ -358,7 +385,7 @@ extension __HeapDoubleEnded where S: ~Copyable {
         contentsOf elements: some Swift::Sequence<E>
     ) where S == Buffer<Storage<Memory.Allocator<Resource>>.Contiguous<E>>.Linear {
         let old = Int(clamping: count)
-        for element in elements { column.append(element) }
+        column.append(contentsOf: elements)
         order(after: old)
     }
 
