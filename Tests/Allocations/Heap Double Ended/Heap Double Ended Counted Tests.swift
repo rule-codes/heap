@@ -11,10 +11,8 @@
     import Testing
 
     extension Allocations {
-        // WHY: set once and never mutated; the optimizer cannot fold the counted call.
-        nonisolated(unsafe) static let capacity = Tagged<Swift.Int, Cardinal>(_unchecked: Cardinal(Swift.UInt(32)))
-        // WHY: set once and never mutated; the optimizer cannot fold the counted call.
-        nonisolated(unsafe) static let element: Swift.Int = 7
+        static let capacity = Tagged<Swift.Int, Cardinal>(_unchecked: Cardinal(Swift.UInt(32)))
+        static let element: Swift.Int = 7
 
         static func column() -> Buffer<Storage<Memory.Allocator<Memory.Heap>>.Contiguous<Swift.Int>>.Linear {
             var column = Buffer<Storage<Memory.Allocator<Memory.Heap>>.Contiguous<Swift.Int>>.Linear(
@@ -147,6 +145,14 @@
             let heap = Self.filled()
             Self.record("__HeapDoubleEnded.max", expected: 0) {
                 Benchmark.consume(heap.max)
+            }
+        }
+
+        @Test
+        func `__HeapDoubleEnded.peek(at:_:) by hand`() {
+            let heap = Self.filled()
+            Self.record("__HeapDoubleEnded.peek(at:_:)", expected: 0) {
+                Benchmark.consume(heap.peek(at: .back) { $0 })
             }
         }
 

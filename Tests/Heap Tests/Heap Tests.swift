@@ -81,7 +81,7 @@ extension `Heap Tests`.Unit {
         heap.push(Job(5))
         heap.push(Job(1))
         heap.push(Job(3))
-        let peeked = heap.min.priority
+        let peeked = heap.peek { $0.priority }
         #expect(peeked == 1)
 
         var priorities: [Int] = []
@@ -93,12 +93,30 @@ extension `Heap Tests`.Unit {
 }
 
 extension `Heap Tests`.`Edge Case` {
-    @Test(.timeLimit(.minutes(1)))
-    func `min on an empty heap stops at its precondition`() async {
-        await #expect(processExitsWith: .failure) {
-            let heap = Heap<Int>()
-            _ = heap.min
+    @Test
+    func `an element equal to those above it stays where it arrives, after one comparison`() {
+        final class Counter { var comparisons = 0 }
+        struct Counted: Swift.Comparable {
+            let counter: Counter
+            static func < (_: Self, right: Self) -> Bool {
+                right.counter.comparisons += 1
+                return false
+            }
+            static func == (_: Self, _: Self) -> Bool { true }
         }
+        let counter = Counter()
+        var heap = Heap<Counted>()
+        for _ in 0..<32 { heap.push(Counted(counter: counter)) }
+        #expect(counter.comparisons == 31)
+    }
+
+    @Test
+    func `an empty heap has no least element`() {
+        var heap = Heap<Int>()
+        let (minimum, peeked) = (heap.min, heap.peek { $0 })
+        #expect(minimum == nil)
+        #expect(peeked == nil)
+        #expect(heap.pop() == nil)
     }
 
     @Test

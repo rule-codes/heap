@@ -187,13 +187,13 @@ struct `__HeapDoubleEnded Tests` {
         for priority in [8, 0, 6] { more.append(Job(priority)) }
         heap.push(contentsOf: more)
         heap.push(Job(2))
-        let (minimum, maximum) = (heap.min.priority, heap.max.priority)
+        let (minimum, maximum) = (heap.peek(at: .front) { $0.priority }, heap.peek(at: .back) { $0.priority })
         var layout: [Int] = []
         heap.forEach { layout.append($0.priority) }
         #expect(minimum == 0)
         #expect(maximum == 9)
         #expect(layout.isOrdered)
-        let replaced = heap.replace(at: .back, with: Job(4)).priority
+        let replaced: Int? = if let job = heap.replace(at: .back, with: Job(4)) { job.priority } else { nil }
         #expect(replaced == 9)
         heap.removeAll { $0.priority.isMultiple(of: 2) }
         var priorities: [Int] = []
@@ -267,27 +267,25 @@ struct `__HeapDoubleEnded Tests` {
     }
 
     @Test
-    func `min on an empty heap stops at its precondition`() async {
-        await #expect(processExitsWith: .failure) {
-            let heap = Heap<Int>.DoubleEnded()
-            _ = heap.min
-        }
+    func `an empty heap has no ends and nothing to replace`() {
+        var heap = Heap<Int>.DoubleEnded()
+        let (minimum, maximum) = (heap.min, heap.max)
+        #expect(minimum == nil)
+        #expect(maximum == nil)
+        #expect(heap.replace(at: .front, with: 1) == nil)
+        #expect(heap.replace(at: .back, with: 1) == nil)
+        let empty = heap.isEmpty
+        #expect(empty)
     }
 
     @Test
-    func `max on an empty heap stops at its precondition`() async {
-        await #expect(processExitsWith: .failure) {
-            let heap = Heap<Int>.DoubleEnded()
-            _ = heap.max
+    func `a sequence that states a negative estimate of its length is built all the same`() {
+        struct Estimate: Swift.Sequence {
+            var underestimatedCount: Int { -1 }
+            func makeIterator() -> Array<Int>.Iterator { [3, 1, 2].makeIterator() }
         }
-    }
-
-    @Test
-    func `replace on an empty heap stops at its precondition`() async {
-        await #expect(processExitsWith: .failure) {
-            var heap = Heap<Int>.DoubleEnded()
-            _ = heap.replace(at: .front, with: 1)
-        }
+        var heap = Heap<Int>.DoubleEnded(Estimate())
+        #expect((0..<3).map { _ in heap.pop(from: .front) } == [1, 2, 3])
     }
 
     @Test

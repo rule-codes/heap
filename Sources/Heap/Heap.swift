@@ -28,12 +28,16 @@ extension __Heap where S: ~Copyable, S: Store.`Protocol` & Buffer.`Protocol` {
     public var isEmpty: Bool { column.isEmpty }
 
     @inlinable
-    public var min: S.Element {
-        _read {
-            precondition(!column.isEmpty)
-            yield column[0]
-        }
+    public func peek<Result: ~Copyable>(_ body: (borrowing S.Element) -> Result) -> Result? {
+        guard !isEmpty else { return nil }
+        return body(column[.zero])
     }
+}
+
+extension __Heap where S: ~Copyable, S: Store.`Protocol` & Buffer.`Protocol`, S.Element: Copyable {
+
+    @inlinable
+    public var min: S.Element? { peek { $0 } }
 }
 
 extension __Heap where S: ~Copyable, S: Store.`Protocol` & Buffer.`Protocol` {
@@ -53,12 +57,17 @@ where
 
     @inlinable
     package func slot(_ k: Int) -> Index<S.Element> {
-        Index(Ordinal(UInt(k)))
+        Index(Ordinal(UInt(bitPattern: k)))
     }
 
     @inlinable
-    package mutating func exchange(_ i: Index<S.Element>, _ j: Index<S.Element>) {
-        column.swapAt(i, j)
+    package func precedes(_ i: Int, _ j: Int) -> Bool {
+        column[slot(i)] < column[slot(j)]
+    }
+
+    @inlinable
+    package mutating func exchange(_ i: Int, _ j: Int) {
+        column.swapAt(slot(i), slot(j))
     }
 
     @inlinable
@@ -66,8 +75,8 @@ where
         var child = k
         while child > 0 {
             let parent = (child - 1) / 2
-            guard column[slot(child)] < column[slot(parent)] else { break }
-            exchange(slot(child), slot(parent))
+            guard precedes(child, parent) else { break }
+            exchange(child, parent)
             child = parent
         }
     }
@@ -76,27 +85,24 @@ where
     mutating func siftDown(over n: Int) {
         var parent = 0
         while true {
-            let l = 2 * parent + 1
-            let r = l + 1
+            let l = 2 &* parent &+ 1
+            let r = l &+ 1
             var smallest = parent
-            if l < n, column[slot(l)] < column[slot(smallest)] { smallest = l }
-            if r < n, column[slot(r)] < column[slot(smallest)] { smallest = r }
+            if l < n, precedes(l, smallest) { smallest = l }
+            if r < n, precedes(r, smallest) { smallest = r }
             if smallest == parent { return }
-            exchange(slot(parent), slot(smallest))
+            exchange(parent, smallest)
             parent = smallest
         }
     }
 
     @inlinable
     public mutating func pop() -> S.Element? {
-        let n = Int(clamping: count)
-        if n == 0 { return nil }
-        column.unshare()
-        if n == 1 { return column.move(at: slot(0)) }
-
-        column.swapAt(slot(0), slot(n - 1))
-        let root = column.move(at: slot(n - 1))
-        siftDown(over: n - 1)
+        guard !isEmpty else { return nil }
+        let last = Int(clamping: count) &- 1
+        if last > 0 { exchange(0, last) }
+        let root = column.move(at: slot(last))
+        siftDown(over: last)
         return root
     }
 }
@@ -119,6 +125,6 @@ extension __Heap where S: ~Copyable {
     ) where S == Buffer<Storage<Memory.Allocator<Resource>>.Contiguous<E>>.Linear {
         column.append(element)
 
-        siftUp(from: Int(clamping: count) - 1)
+        siftUp(from: Int(clamping: count) &- 1)
     }
 }

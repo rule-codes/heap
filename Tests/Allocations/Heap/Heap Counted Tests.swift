@@ -6,10 +6,8 @@
     import Testing
 
     extension Allocations {
-        // WHY: set once and never mutated; the optimizer cannot fold the counted call.
-        nonisolated(unsafe) static let capacity = Tagged<Swift.Int, Cardinal>(_unchecked: Cardinal(Swift.UInt(8)))
-        // WHY: set once and never mutated; the optimizer cannot fold the counted call.
-        nonisolated(unsafe) static let element: Swift.Int = 7
+        static let capacity = Tagged<Swift.Int, Cardinal>(_unchecked: Cardinal(Swift.UInt(8)))
+        static let element: Swift.Int = 7
 
         static func filled() -> Heap::Heap<Swift.Int> {
             var heap = Heap::Heap<Swift.Int>(minimumCapacity: Self.capacity)
@@ -64,6 +62,14 @@
             let heap = Self.filled()
             Self.record("__Heap.min", expected: 0) {
                 Benchmark.consume(heap.min)
+            }
+        }
+
+        @Test
+        func `__Heap.peek(_:) by hand`() {
+            let heap = Self.filled()
+            Self.record("__Heap.peek(_:)", expected: 0) {
+                Benchmark.consume(heap.peek { $0 })
             }
         }
 

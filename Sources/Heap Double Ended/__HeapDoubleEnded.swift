@@ -29,14 +29,6 @@ extension __HeapDoubleEnded where S: ~Copyable, S: Store.`Protocol` & Buffer.`Pr
     public var isEmpty: Bool { column.isEmpty }
 
     @inlinable
-    public var min: S.Element {
-        _read {
-            precondition(!column.isEmpty)
-            yield column[0]
-        }
-    }
-
-    @inlinable
     public func forEach(_ body: (borrowing S.Element) -> Void) {
         column.visit(body)
     }
@@ -50,27 +42,49 @@ where
 {
 
     @inlinable
-    public var max: S.Element {
-        _read {
-            precondition(!column.isEmpty)
-            yield column[slot(place(of: .back))]
-        }
+    public func peek<Result: ~Copyable>(
+        at position: Buffer.Position,
+        _ body: (borrowing S.Element) -> Result
+    ) -> Result? {
+        guard !isEmpty else { return nil }
+        return body(column[slot(place(of: position))])
     }
 
     @inlinable
+    @inline(__always)
     package func slot(_ k: Int) -> Index<S.Element> {
-        Index(Ordinal(UInt(k)))
+        Index(Ordinal(UInt(bitPattern: k)))
+    }
+
+    @inlinable
+    @inline(__always)
+    package func precedes(_ i: Int, _ j: Int) -> Bool {
+        column[slot(i)] < column[slot(j)]
     }
 
     @inlinable
     package func place(of position: Buffer.Position) -> Int {
-        let n = Int(clamping: count)
+        let last = Int(clamping: count) &- 1
         return switch position {
         case .front: 0
-        case .back where n < 3: Swift.max(n - 1, 0)
-        case .back: column[slot(1)] < column[slot(2)] ? 2 : 1
+        case .back where last < 2: Swift.max(last, 0)
+        case .back: precedes(1, 2) ? 2 : 1
         }
     }
+}
+
+extension __HeapDoubleEnded
+where
+    S: ~Copyable,
+    S: Store.`Protocol` & Buffer.`Protocol`,
+    S.Element: Swift::Comparable & Copyable
+{
+
+    @inlinable
+    public var min: S.Element? { peek(at: .front) { $0 } }
+
+    @inlinable
+    public var max: S.Element? { peek(at: .back) { $0 } }
 }
 
 extension __HeapDoubleEnded where S: ~Copyable {
@@ -84,14 +98,23 @@ extension __HeapDoubleEnded where S: ~Copyable {
     }
 
     @inlinable
+    @inline(__always)
+    package mutating func exchange<E: ~Copyable & Swift::Comparable, Resource: Memory.Growable & ~Copyable>(
+        _ i: Int,
+        _ j: Int
+    ) where S == Buffer<Storage<Memory.Allocator<Resource>>.Contiguous<E>>.Linear {
+        column.swapAt(slot(i), slot(j))
+    }
+
+    @inlinable
     public mutating func pop<E: ~Copyable & Swift::Comparable, Resource: Memory.Growable & ~Copyable>(
         from position: Buffer.Position
     ) -> E? where S == Buffer<Storage<Memory.Allocator<Resource>>.Contiguous<E>>.Linear {
-        let n = Int(clamping: count)
-        if n == 0 { return nil }
+        guard !isEmpty else { return nil }
+        let last = Int(clamping: count) &- 1
         let place = place(of: position)
-        if place < n - 1 { column.swapAt(slot(place), slot(n - 1)) }
-        let element = column.move(at: slot(n - 1))
+        if place < last { exchange(place, last) }
+        let element = column.move(at: slot(last))
         lower(from: place)
         return element
     }
@@ -103,13 +126,11 @@ extension __HeapDoubleEnded where S: ~Copyable {
     >(
         at position: Buffer.Position,
         with element: consuming E
-    ) -> E where S == Buffer<Storage<Memory.Allocator<Resource>>.Contiguous<E>>.Linear {
-        precondition(!column.isEmpty)
+    ) -> E? where S == Buffer<Storage<Memory.Allocator<Resource>>.Contiguous<E>>.Linear {
+        guard !isEmpty else { return nil }
         let place = place(of: position)
         swap(&column[slot(place)], &element)
-        if place > 0, column[slot(place)] < column[slot(0)] {
-            column.swapAt(slot(place), slot(0))
-        }
+        if place > 0, precedes(place, 0) { exchange(place, 0) }
         lower(from: place)
         return element
     }
@@ -126,16 +147,24 @@ extension __HeapDoubleEnded where S: ~Copyable {
         let n = Int(clamping: count)
         var kept = 0
         do throws(Failure) {
-            for k in 0..<n where try !shouldBeRemoved(column[slot(k)]) {
-                if kept < k { column.swapAt(slot(kept), slot(k)) }
-                kept += 1
+            var k = 0
+            while k < n {
+                if try !shouldBeRemoved(column[slot(k)]) {
+                    if kept < k { exchange(kept, k) }
+                    kept &+= 1
+                }
+                k &+= 1
             }
         } catch {
             order()
             throw error
         }
         if kept == n { return }
-        for k in (kept..<n).reversed() { _ = column.move(at: slot(k)) }
+        var end = n
+        while end > kept {
+            end &-= 1
+            _ = column.move(at: slot(end))
+        }
         order()
     }
 
@@ -184,9 +213,14 @@ extension __HeapDoubleEnded where S: ~Copyable {
         after old: Int
     ) where S == Buffer<Storage<Memory.Allocator<Resource>>.Contiguous<E>>.Linear {
         let n = Int(clamping: count)
-        let depth = Int.bitWidth - n.leadingZeroBitCount
-        if (n - old) * depth < 2 * n {
-            for k in old..<n { raise(from: k) }
+        let depth = UInt.bitWidth &- n.leadingZeroBitCount
+        let (climbs, isPastEnd) = (n &- old).multipliedReportingOverflow(by: depth)
+        if !isPastEnd, climbs / 2 < n {
+            var k = old
+            while k < n {
+                raise(from: k)
+                k &+= 1
+            }
         } else {
             order()
         }
@@ -197,7 +231,7 @@ extension __HeapDoubleEnded where S: ~Copyable {
 
     @inlinable
     package static func isMinLevel(_ k: Int) -> Bool {
-        !(k + 1).leadingZeroBitCount.isMultiple(of: 2)
+        !(k &+ 1).leadingZeroBitCount.isMultiple(of: 2)
     }
 
     @inlinable
@@ -209,20 +243,19 @@ extension __HeapDoubleEnded where S: ~Copyable {
         let parent = (k - 1) / 2
         var isMin = isMinLevel(k)
         var hole = k
-        let value = unsafe elements.moveElement(from: k)
-        if isMin ? unsafe elements[parent] < value : unsafe value < elements[parent] {
-            unsafe elements.initializeElement(at: hole, to: elements.moveElement(from: parent))
+        let value = unsafe take(from: k, in: elements)
+        if unsafe precedes(parent, value, in: elements, isMin: isMin) {
+            unsafe shift(from: parent, to: hole, in: elements)
             hole = parent
-            isMin.toggle()
+            isMin = !isMin
         }
         while hole > 2 {
             let grandparent = (hole - 3) / 4
-            guard isMin ? unsafe value < elements[grandparent] : unsafe elements[grandparent] < value
-            else { break }
-            unsafe elements.initializeElement(at: hole, to: elements.moveElement(from: grandparent))
+            guard unsafe precedes(value, grandparent, in: elements, isMin: isMin) else { break }
+            unsafe shift(from: grandparent, to: hole, in: elements)
             hole = grandparent
         }
-        unsafe elements.initializeElement(at: hole, to: value)
+        unsafe fill(hole, with: value, in: elements)
     }
 
     @inlinable
@@ -230,7 +263,7 @@ extension __HeapDoubleEnded where S: ~Copyable {
         _ elements: UnsafeMutableBufferPointer<E>,
         from k: Int
     ) {
-        guard 2 * k + 1 < elements.count else { return }
+        guard k < elements.count / 2 else { return }
         if isMinLevel(k) {
             unsafe lower(elements, from: k, isMin: true)
         } else {
@@ -246,7 +279,7 @@ extension __HeapDoubleEnded where S: ~Copyable {
         guard end > 0 else { return }
         var level = Int.bitWidth - 1 - end.leadingZeroBitCount
         while level >= 0 {
-            let start = (1 &<< level) - 1
+            let start = (1 &<< level) &- 1
             if level.isMultiple(of: 2) {
                 var k = end
                 while k > start {
@@ -277,6 +310,78 @@ extension __HeapDoubleEnded where S: ~Copyable {
 
     @inlinable
     @inline(__always)
+    package static func precedes<E: ~Copyable & Swift::Comparable>(
+        _ i: Int,
+        _ j: Int,
+        in elements: UnsafeMutableBufferPointer<E>,
+        isMin: Bool
+    ) -> Bool {
+        unsafe precedes(elements[i], elements[j], isMin: isMin)
+    }
+
+    @inlinable
+    @inline(__always)
+    package static func precedes<E: ~Copyable & Swift::Comparable>(
+        _ i: Int,
+        _ value: borrowing E,
+        in elements: UnsafeMutableBufferPointer<E>,
+        isMin: Bool
+    ) -> Bool {
+        unsafe precedes(elements[i], value, isMin: isMin)
+    }
+
+    @inlinable
+    @inline(__always)
+    package static func precedes<E: ~Copyable & Swift::Comparable>(
+        _ value: borrowing E,
+        _ i: Int,
+        in elements: UnsafeMutableBufferPointer<E>,
+        isMin: Bool
+    ) -> Bool {
+        unsafe precedes(value, elements[i], isMin: isMin)
+    }
+
+    @inlinable
+    @inline(__always)
+    package static func take<E: ~Copyable>(from i: Int, in elements: UnsafeMutableBufferPointer<E>) -> E {
+        unsafe elements.moveElement(from: i)
+    }
+
+    @inlinable
+    @inline(__always)
+    package static func fill<E: ~Copyable>(
+        _ hole: Int,
+        with value: consuming E,
+        in elements: UnsafeMutableBufferPointer<E>
+    ) {
+        unsafe elements.initializeElement(at: hole, to: value)
+    }
+
+    @inlinable
+    @inline(__always)
+    package static func shift<E: ~Copyable>(
+        from i: Int,
+        to hole: Int,
+        in elements: UnsafeMutableBufferPointer<E>
+    ) {
+        unsafe fill(hole, with: take(from: i, in: elements), in: elements)
+    }
+
+    @inlinable
+    @inline(__always)
+    package static func settle<E: ~Copyable & Swift::Comparable>(
+        _ value: inout E,
+        below parent: Int,
+        in elements: UnsafeMutableBufferPointer<E>,
+        isMin: Bool
+    ) {
+        if unsafe precedes(parent, value, in: elements, isMin: isMin) {
+            unsafe swap(&elements[parent], &value)
+        }
+    }
+
+    @inlinable
+    @inline(__always)
     package static func lower<E: ~Copyable & Swift::Comparable>(
         _ elements: UnsafeMutableBufferPointer<E>,
         from k: Int,
@@ -284,55 +389,43 @@ extension __HeapDoubleEnded where S: ~Copyable {
     ) {
         let n = elements.count
         var hole = k
-        var value = unsafe elements.moveElement(from: k)
+        var value = unsafe take(from: k, in: elements)
         var grandchild = 4 &* hole &+ 3
 
         while grandchild < n &- 3 {
             var first = grandchild
-            if unsafe precedes(elements[grandchild &+ 1], elements[first], isMin: isMin) {
-                first = grandchild &+ 1
-            }
+            if unsafe precedes(grandchild &+ 1, first, in: elements, isMin: isMin) { first = grandchild &+ 1 }
             var second = grandchild &+ 2
-            if unsafe precedes(elements[grandchild &+ 3], elements[second], isMin: isMin) {
-                second = grandchild &+ 3
-            }
-            if unsafe precedes(elements[second], elements[first], isMin: isMin) { first = second }
-            guard unsafe precedes(elements[first], value, isMin: isMin) else {
-                unsafe elements.initializeElement(at: hole, to: value)
+            if unsafe precedes(grandchild &+ 3, second, in: elements, isMin: isMin) { second = grandchild &+ 3 }
+            if unsafe precedes(second, first, in: elements, isMin: isMin) { first = second }
+            guard unsafe precedes(first, value, in: elements, isMin: isMin) else {
+                unsafe fill(hole, with: value, in: elements)
                 return
             }
-            unsafe elements.initializeElement(at: hole, to: elements.moveElement(from: first))
+            unsafe shift(from: first, to: hole, in: elements)
             hole = first
             grandchild = 4 &* hole &+ 3
-            let parent = (hole &- 1) &>> 1
-            if unsafe precedes(elements[parent], value, isMin: isMin) {
-                unsafe swap(&elements[parent], &value)
-            }
+            unsafe settle(&value, below: (hole &- 1) &>> 1, in: elements, isMin: isMin)
         }
 
         let child = 2 &* hole &+ 1
         if child < n {
             var first = child
-            if child &+ 1 < n, unsafe precedes(elements[child &+ 1], elements[first], isMin: isMin) {
-                first = child &+ 1
-            }
+            if child &+ 1 < n, unsafe precedes(child &+ 1, first, in: elements, isMin: isMin) { first = child &+ 1 }
             var next = grandchild
             while next < n {
-                if unsafe precedes(elements[next], elements[first], isMin: isMin) { first = next }
+                if unsafe precedes(next, first, in: elements, isMin: isMin) { first = next }
                 next &+= 1
             }
-            if unsafe precedes(elements[first], value, isMin: isMin) {
-                unsafe elements.initializeElement(at: hole, to: elements.moveElement(from: first))
+            if unsafe precedes(first, value, in: elements, isMin: isMin) {
+                unsafe shift(from: first, to: hole, in: elements)
                 hole = first
                 if first >= grandchild {
-                    let parent = (first &- 1) &>> 1
-                    if unsafe precedes(elements[parent], value, isMin: isMin) {
-                        unsafe swap(&elements[parent], &value)
-                    }
+                    unsafe settle(&value, below: (first &- 1) &>> 1, in: elements, isMin: isMin)
                 }
             }
         }
-        unsafe elements.initializeElement(at: hole, to: value)
+        unsafe fill(hole, with: value, in: elements)
     }
 }
 
@@ -349,7 +442,7 @@ extension __HeapDoubleEnded where S: ~Copyable {
     public init<E: Swift::Comparable, Resource: Memory.Growable & ~Copyable>(
         _ elements: some Swift::Sequence<E>
     ) where S == Buffer<Storage<Memory.Allocator<Resource>>.Contiguous<E>>.Linear {
-        self.init(minimumCapacity: Index<E>.Count(UInt(elements.underestimatedCount)))
+        self.init(minimumCapacity: Index<E>.Count(UInt(clamping: elements.underestimatedCount)))
         push(contentsOf: elements)
     }
 
@@ -374,7 +467,7 @@ extension __HeapDoubleEnded where S: ~Copyable {
         _ element: consuming E
     ) where S == Buffer<Storage<Memory.Allocator<Resource>>.Contiguous<E>>.Linear {
         column.append(element)
-        raise(from: Int(clamping: count) - 1)
+        raise(from: Int(clamping: count) &- 1)
     }
 
     @inlinable

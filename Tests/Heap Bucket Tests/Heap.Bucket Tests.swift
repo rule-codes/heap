@@ -54,11 +54,11 @@
         @Test
         func `pop gives the largest key first and arrival order within a key`() {
             var bucket = Heap<Int>.Bucket(keys: 4)
-            bucket.push(10, key: 1)
-            bucket.push(30, key: 3)
-            bucket.push(11, key: 1)
-            bucket.push(31, key: 3)
-            bucket.push(0, key: 0)
+            _ = bucket.push(10, key: 1)
+            _ = bucket.push(30, key: 3)
+            _ = bucket.push(11, key: 1)
+            _ = bucket.push(31, key: 3)
+            _ = bucket.push(0, key: 0)
             var order: [Int] = []
             while let next = bucket.pop() { order.append(next) }
             #expect(order == [30, 31, 10, 11, 0])
@@ -67,9 +67,9 @@
         @Test
         func `pop(key:) takes the oldest of one key on purpose`() {
             var bucket = Heap<Int>.Bucket(keys: 4)
-            bucket.push(30, key: 3)
-            bucket.push(10, key: 1)
-            bucket.push(11, key: 1)
+            _ = bucket.push(30, key: 3)
+            _ = bucket.push(10, key: 1)
+            _ = bucket.push(11, key: 1)
             #expect(bucket.pop(key: 1) == 10)
             #expect(bucket.pop() == 30)
             #expect(bucket.pop() == 11)
@@ -81,8 +81,8 @@
             var bucket = Heap<Int>.Bucket(keys: 2)
             let emptyAtStart = bucket.isEmpty
             let countAtStart = bucket.count
-            bucket.push(1, key: 0)
-            bucket.push(2, key: 1)
+            _ = bucket.push(1, key: 0)
+            _ = bucket.push(2, key: 1)
             let emptyAfterPush = bucket.isEmpty
             let countAfterPush = bucket.count
             _ = bucket.pop()
@@ -97,9 +97,9 @@
         @Test
         func `~Copyable elements move through the queue`() {
             var bucket = Heap<Job>.Bucket(keys: 3)
-            bucket.push(Job(id: 1), key: 0)
-            bucket.push(Job(id: 2), key: 2)
-            bucket.push(Job(id: 3), key: 2)
+            _ = bucket.push(Job(id: 1), key: 0)
+            _ = bucket.push(Job(id: 2), key: 2)
+            _ = bucket.push(Job(id: 3), key: 2)
             var ids: [Int] = []
             while let job = bucket.pop() { ids.append(job.id) }
             #expect(ids == [2, 3, 1])
@@ -112,7 +112,7 @@
             var bucket = Heap<Int>.Bucket(keys: 3)
             #expect(bucket.pop() == nil)
             #expect(bucket.pop(key: 1) == nil)
-            bucket.push(5, key: 1)
+            _ = bucket.push(5, key: 1)
             #expect(bucket.pop(key: 2) == nil)
             #expect(bucket.pop(key: 1) == 5)
             #expect(bucket.pop(key: 1) == nil)
@@ -121,9 +121,32 @@
         }
 
         @Test
+        func `a key the queue does not have gives the element back and holds nothing`() {
+            var bucket = Heap<Int>.Bucket(keys: 3)
+            #expect(bucket.push(7, key: 2) == nil)
+            #expect(bucket.push(8, key: 3) == 8)
+            #expect(bucket.push(9, key: Ordinal(UInt.max)) == 9)
+            #expect(bucket.pop(key: 3) == nil)
+            #expect(bucket.pop(key: Ordinal(UInt.max)) == nil)
+            let count = bucket.count
+            #expect(count == Index<Int>.Count(1))
+            #expect(bucket.pop() == 7)
+            #expect(bucket.pop() == nil)
+        }
+
+        @Test(arguments: [0, UInt.max])
+        func `a queue without keys, or asked for more than there can be, takes no element`(keys: UInt) {
+            var bucket = Heap<Int>.Bucket(keys: Cardinal(keys))
+            #expect(bucket.push(1, key: 0) == 1)
+            #expect(bucket.pop() == nil)
+            let empty = bucket.isEmpty
+            #expect(empty)
+        }
+
+        @Test
         func `one key behaves as a first in, first out queue across growth`() {
             var bucket = Heap<Int>.Bucket(keys: 1)
-            for value in 0..<100 { bucket.push(value, key: 0) }
+            for value in 0..<100 { _ = bucket.push(value, key: 0) }
             var order: [Int] = []
             while let next = bucket.pop() { order.append(next) }
             #expect(order == Array(0..<100))
@@ -132,10 +155,10 @@
         @Test
         func `keys beyond one machine word keep their order`() {
             var bucket = Heap<Int>.Bucket(keys: 130)
-            bucket.push(1, key: 0)
-            bucket.push(2, key: 129)
-            bucket.push(3, key: 64)
-            bucket.push(4, key: 63)
+            _ = bucket.push(1, key: 0)
+            _ = bucket.push(2, key: 129)
+            _ = bucket.push(3, key: 64)
+            _ = bucket.push(4, key: 63)
             var order: [Int] = []
             while let next = bucket.pop() { order.append(next) }
             #expect(order == [2, 3, 4, 1])
@@ -155,7 +178,7 @@
                 let roll = Int(rng.next() % 100)
                 if roll < 55 {
                     let key = Int(rng.next() % UInt64(keys))
-                    bucket.push(serial, key: Ordinal(UInt(key)))
+                    _ = bucket.push(serial, key: Ordinal(UInt(key)))
                     model.push(serial, key: key)
                     serial += 1
                 } else if roll < 85 {

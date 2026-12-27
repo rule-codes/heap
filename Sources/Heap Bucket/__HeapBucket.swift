@@ -3,6 +3,7 @@
     public import Buffer
     public import Buffer_Linear
     public import Buffer_Ring
+    public import Index
     public import Memory
     public import Storage
 
@@ -17,21 +18,16 @@
         package var occupied: Bitset
 
         @usableFromInline
-        package var total: Int
-
-        @usableFromInline
-        package let keys: Int
+        package var total: Index<Element>.Count
 
         @inlinable
         package init(
             rings: consuming Buffer<Storage<Memory.Allocator<Memory.Heap>>.Contiguous<Ring?>>.Linear,
-            occupied: Bitset,
-            keys: Int
+            occupied: Bitset
         ) {
             self.rings = rings
             self.occupied = occupied
-            self.total = 0
-            self.keys = keys
+            self.total = .zero
         }
     }
 

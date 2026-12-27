@@ -13,36 +13,44 @@
 
         @inlinable
         public init(keys: Cardinal) {
-            let width = Int(bitPattern: keys)
-            precondition(width > 0)
-            var rings = Buffer<Storage<Memory.Allocator<Memory.Heap>>.Contiguous<Ring?>>.Linear(
-                minimumCapacity: Index<Ring?>.Count(keys)
-            )
-            for _ in 0..<width { rings.append(nil) }
             let occupied: Bitset
             do {
                 occupied = try Bitset(capacity: keys)
             } catch {
-                preconditionFailure()
+                occupied = Bitset()
             }
-            self.init(rings: rings, occupied: occupied, keys: width)
+            let width = Index<Ring?>.Count(UInt(clamping: occupied.capacity))
+            var rings = Buffer<Storage<Memory.Allocator<Memory.Heap>>.Contiguous<Ring?>>.Linear(
+                minimumCapacity: width
+            )
+            while rings.count < width { rings.append(nil) }
+            self.init(rings: rings, occupied: occupied)
         }
 
         @inlinable
-        public var count: Index<Element>.Count { Index<Element>.Count(UInt(total)) }
+        public var count: Index<Element>.Count { total }
 
         @inlinable
-        public var isEmpty: Bool { total == 0 }
+        public var isEmpty: Bool { total == .zero }
 
         @inlinable
-        package func slot(_ key: Ordinal) -> Index<Ring?> {
-            precondition(Int(bitPattern: key) < keys)
-            return Index(key)
+        package func slot(_ key: Ordinal) throws(Bitset.Error) -> Index<Ring?> {
+            let slot = Index<Ring?>(key)
+            guard slot < rings.count.map(Ordinal.init) else {
+                throw .bounds(.init(member: key, capacity: rings.count.cardinal))
+            }
+            return slot
         }
 
         @inlinable
-        public mutating func push(_ element: consuming Element, key: Ordinal) {
-            let slot = slot(key)
+        public mutating func push(_ element: consuming Element, key: Ordinal) -> Element? {
+            let slot: Index<Ring?>
+            do {
+                slot = try self.slot(key)
+                _ = try occupied.insert(key)
+            } catch {
+                return element
+            }
             var ring: Ring =
                 if let existing = rings[slot].take() {
                     existing
@@ -51,8 +59,8 @@
                 }
             ring.push(element, to: .back)
             rings[slot] = consume ring
-            mark(key, occupied: true)
-            total += 1
+            total = total.add.saturating(.one)
+            return nil
         }
 
         @inlinable
@@ -63,28 +71,17 @@
 
         @inlinable
         public mutating func pop(key: Ordinal) -> Element? {
-            let slot = slot(key)
-            guard var ring = rings[slot].take() else { return nil }
-            guard let element = ring.pop(from: .front) else {
-                rings[slot] = consume ring
-                return nil
-            }
-            if ring.isEmpty { mark(key, occupied: false) }
-            rings[slot] = consume ring
-            total -= 1
-            return element
-        }
-
-        @inlinable
-        package mutating func mark(_ key: Ordinal, occupied isOccupied: Bool) {
             do {
-                if isOccupied {
-                    _ = try occupied.insert(key)
-                } else {
-                    _ = try occupied.remove(key)
-                }
+                let slot = try slot(key)
+                guard var ring = rings[slot].take() else { return nil }
+                let element = ring.pop(from: .front)
+                if ring.isEmpty { _ = try occupied.remove(key) }
+                rings[slot] = consume ring
+                guard let element else { return nil }
+                total = total.subtract.saturating(.one)
+                return element
             } catch {
-                preconditionFailure()
+                return nil
             }
         }
     }

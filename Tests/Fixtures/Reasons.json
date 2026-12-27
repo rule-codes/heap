@@ -1,0 +1,58 @@
+[
+  {
+    "place": "Sources/Heap Double Ended/__HeapDoubleEnded.swift exchange call",
+    "digest": "df8a5dfcab48b8dc-9db0091aaef05095",
+    "claim": "safe",
+    "reason": "Each caller hands on numbers of elements that are there: pop(from:) the place it found and the last one, replace(at:with:) the place it found and 0, and removeAll(where:) kept and k, which are below the count it read; each of them stopped before this for an empty heap or never enters its loop.",
+    "writer": 9859
+  },
+  {
+    "place": "Sources/Heap Double Ended/__HeapDoubleEnded.swift precedes index",
+    "digest": "735253f57aea4d05-b7c8df522d155e3f",
+    "claim": "safe",
+    "reason": "Only raise(_:from:), order(_:) and the two forms of lower call this, with numbers of the heap. raise starts at an element that is there and goes only to a parent or a grandparent, which are smaller and not negative. lower starts above the middle, as lower(_:from:) and order(_:) test, and goes only to a child or grandchild that it compared with elements.count first, or back to the parent of one. i is such a number.",
+    "writer": 9859
+  },
+  {
+    "place": "Sources/Heap Double Ended/__HeapDoubleEnded.swift precedes index",
+    "digest": "4837c1368eb7f350-b7c8df522d155e3f",
+    "claim": "safe",
+    "reason": "Only raise(_:from:), order(_:) and the two forms of lower call this, with numbers of the heap. raise starts at an element that is there and goes only to a parent or a grandparent, which are smaller and not negative. lower starts above the middle, as lower(_:from:) and order(_:) test, and goes only to a child or grandchild that it compared with elements.count first, or back to the parent of one. j is such a number.",
+    "writer": 9859
+  },
+  {
+    "place": "Sources/Heap Double Ended/__HeapDoubleEnded.swift precedes index",
+    "digest": "c8ef681f4b552307-b7c8df522d155e3f",
+    "claim": "safe",
+    "reason": "Only raise(_:from:), order(_:) and the two forms of lower call this, with numbers of the heap. raise starts at an element that is there and goes only to a parent or a grandparent, which are smaller and not negative. lower starts above the middle, as lower(_:from:) and order(_:) test, and goes only to a child or grandchild that it compared with elements.count first, or back to the parent of one. i is such a number.",
+    "writer": 9859
+  },
+  {
+    "place": "Sources/Heap Double Ended/__HeapDoubleEnded.swift precedes index",
+    "digest": "fe59cfabf69869aa-b7c8df522d155e3f",
+    "claim": "safe",
+    "reason": "Only raise(_:from:), order(_:) and the two forms of lower call this, with numbers of the heap. raise starts at an element that is there and goes only to a parent or a grandparent, which are smaller and not negative. lower starts above the middle, as lower(_:from:) and order(_:) test, and goes only to a child or grandchild that it compared with elements.count first, or back to the parent of one. i is such a number.",
+    "writer": 9859
+  },
+  {
+    "place": "Sources/Heap Double Ended/__HeapDoubleEnded.swift take unseen",
+    "digest": "f81eb20cc606583a-a683cacb2b2eda37",
+    "claim": "safe",
+    "reason": "Only raise(_:from:), order(_:) and the two forms of lower call this, with numbers of the heap. raise starts at an element that is there and goes only to a parent or a grandparent, which are smaller and not negative. lower starts above the middle, as lower(_:from:) and order(_:) test, and goes only to a child or grandchild that it compared with elements.count first, or back to the parent of one. i is such a number, and its element is there, for each hole made by take is filled by fill before the next one is made.",
+    "writer": 9859
+  },
+  {
+    "place": "Sources/Heap Double Ended/__HeapDoubleEnded.swift fill index",
+    "digest": "0cd74a8fb195db7a-a683cacb2b2eda37",
+    "claim": "safe",
+    "reason": "Only raise(_:from:), order(_:) and the two forms of lower call this, with numbers of the heap. raise starts at an element that is there and goes only to a parent or a grandparent, which are smaller and not negative. lower starts above the middle, as lower(_:from:) and order(_:) test, and goes only to a child or grandchild that it compared with elements.count first, or back to the parent of one. hole is the number that take was just called with, so its place is empty.",
+    "writer": 9859
+  },
+  {
+    "place": "Sources/Heap/Heap.swift exchange call",
+    "digest": "52a498280c8f697f-290b8bf88c2286e9",
+    "claim": "safe",
+    "reason": "Each caller hands on numbers of elements that are there: pop() 0 and the last one, siftUp(from:) the last one and its ancestors, and siftDown(over:) a number below n and one of its children that it compared with n first.",
+    "writer": 9859
+  }
+]
