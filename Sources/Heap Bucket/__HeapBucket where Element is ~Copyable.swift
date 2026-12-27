@@ -65,11 +65,10 @@
         public mutating func pop(key: Ordinal) -> Element? {
             let slot = slot(key)
             guard var ring = rings[slot].take() else { return nil }
-            if ring.isEmpty {
+            guard let element = ring.pop(from: .front) else {
                 rings[slot] = consume ring
                 return nil
             }
-            let element = ring.pop(from: .front)
             if ring.isEmpty { mark(key, occupied: false) }
             rings[slot] = consume ring
             total -= 1
