@@ -38,6 +38,7 @@ let package = Package(
         .package(url: "https://github.com/rule-codes/memory", branch: "main"),
 
         .package(url: "https://github.com/rule-codes/cardinal", branch: "main"),
+        .package(url: "https://github.com/rule-codes/random", branch: "main"),
         .package(url: "https://github.com/rule-codes/tagged", branch: "main"),
         .package(url: "https://github.com/rule-codes/bitset", branch: "main"),
     ],
@@ -65,6 +66,7 @@ let package = Package(
                 .product(name: "Buffer Test Support", package: "buffer"),
                 .product(name: "Cardinal", package: "cardinal"),
                 .product(name: "Tagged", package: "tagged"),
+                .product(name: "Random", package: "random"),
             ]
         ),
 
@@ -80,7 +82,8 @@ let package = Package(
         .testTarget(
             name: "Heap Bucket Tests",
             dependencies: [
-                .target(name: "Heap Bucket")
+                .target(name: "Heap Bucket"),
+                .product(name: "Random", package: "random", condition: .when(traits: ["Bitset"])),
             ]
         ),
 
