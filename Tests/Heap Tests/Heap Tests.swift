@@ -137,7 +137,7 @@ extension `Heap Tests`.`Edge Case` {
 
     @Test
     func `growth past the initial capacity preserves the heap invariant`() {
-        var heap = Heap<Int>(minimumCapacity: Index<Int>.Count(2))
+        var heap = Heap<Int>(minimumCapacity: .init(clamping: 2))
 
         for value in stride(from: 64, through: 1, by: -1) { heap.push(value) }
         let count = heap.count

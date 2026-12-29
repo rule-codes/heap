@@ -111,7 +111,7 @@ extension __Heap where S: ~Copyable {
 
     @inlinable
     public init<E: ~Copyable, Resource: Memory.Growable & ~Copyable>(
-        minimumCapacity: Index<E>.Count = Index<E>.Count(4)
+        minimumCapacity: Storage<Memory.Allocator<Resource>>.Contiguous<E>.Capacity = .init(clamping: Index<E>.Count(4))
     ) where S == Buffer<Storage<Memory.Allocator<Resource>>.Contiguous<E>>.Linear {
         self.init(column: S(minimumCapacity: minimumCapacity))
     }

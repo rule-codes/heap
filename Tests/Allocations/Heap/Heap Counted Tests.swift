@@ -10,7 +10,7 @@
         static let element: Swift.Int = 7
 
         static func filled() -> Heap::Heap<Swift.Int> {
-            var heap = Heap::Heap<Swift.Int>(minimumCapacity: Self.capacity)
+            var heap = Heap::Heap<Swift.Int>(minimumCapacity: .init(clamping: Self.capacity))
             heap.push(3)
             heap.push(1)
             heap.push(2)
@@ -20,13 +20,13 @@
         @Test
         func `__Heap.init(minimumCapacity:) by hand`() {
             Self.record("__Heap.init(minimumCapacity:)", expected: 1) {
-                Benchmark.consume(Heap::Heap<Swift.Int>(minimumCapacity: Self.capacity))
+                Benchmark.consume(Heap::Heap<Swift.Int>(minimumCapacity: .init(clamping: Self.capacity)))
             }
         }
 
         @Test
         func `__Heap.push(_:) by hand`() {
-            var heap = Heap::Heap<Swift.Int>(minimumCapacity: Self.capacity)
+            var heap = Heap::Heap<Swift.Int>(minimumCapacity: .init(clamping: Self.capacity))
             Self.record("__Heap.push(_:)", expected: 0) {
                 heap.push(Self.element)
             }

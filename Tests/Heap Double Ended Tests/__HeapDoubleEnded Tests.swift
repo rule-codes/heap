@@ -173,17 +173,17 @@ struct `__HeapDoubleEnded Tests` {
     func `reserve keeps the elements and their layout`() {
         var heap = Heap<Int>.DoubleEnded([42, 3, 25, 7, 3, 19])
         let layout = heap.layout
-        heap.reserve(minimum: 1_000)
+        heap.reserve(minimum: .init(clamping: 1_000))
         let kept = heap.layout
         #expect(kept == layout)
     }
 
     @Test
     func `~Copyable elements build, push, replace, leave and are removed`() {
-        var column = Buffer<Storage<Memory.Allocator<Memory.Heap>>.Contiguous<Job>>.Linear(minimumCapacity: 4)
+        var column = Buffer<Storage<Memory.Allocator<Memory.Heap>>.Contiguous<Job>>.Linear(minimumCapacity: .init(clamping: 4))
         for priority in [5, 1, 9, 7, 3] { column.append(Job(priority)) }
         var heap = Heap<Job>.DoubleEnded(column: column)
-        var more = Buffer<Storage<Memory.Allocator<Memory.Heap>>.Contiguous<Job>>.Linear(minimumCapacity: 4)
+        var more = Buffer<Storage<Memory.Allocator<Memory.Heap>>.Contiguous<Job>>.Linear(minimumCapacity: .init(clamping: 4))
         for priority in [8, 0, 6] { more.append(Job(priority)) }
         heap.push(contentsOf: more)
         heap.push(Job(2))
@@ -205,7 +205,7 @@ struct `__HeapDoubleEnded Tests` {
     func `sifting never loses or repeats an element`() {
         let tally = Tally()
         do {
-            var column = Buffer<Storage<Memory.Allocator<Memory.Heap>>.Contiguous<Token>>.Linear(minimumCapacity: 4)
+            var column = Buffer<Storage<Memory.Allocator<Memory.Heap>>.Contiguous<Token>>.Linear(minimumCapacity: .init(clamping: 4))
             for k in 0..<200 { column.append(Token(priority: (k * 73) % 200, tally: tally)) }
             var heap = Heap<Token>.DoubleEnded(column: column)
             for k in 200..<300 { heap.push(Token(priority: k, tally: tally)) }

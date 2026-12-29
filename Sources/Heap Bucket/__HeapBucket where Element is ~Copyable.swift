@@ -21,7 +21,7 @@
             }
             let width = Index<Ring?>.Count(UInt(clamping: occupied.capacity))
             var rings = Buffer<Storage<Memory.Allocator<Memory.Heap>>.Contiguous<Ring?>>.Linear(
-                minimumCapacity: width
+                minimumCapacity: .init(clamping: width)
             )
             while rings.count < width { rings.append(nil) }
             self.init(rings: rings, occupied: occupied)
@@ -55,7 +55,7 @@
                 if let existing = rings[slot].take() {
                     existing
                 } else {
-                    Ring(minimumCapacity: Index<Element>.Count(UInt(4)))
+                    Ring(minimumCapacity: .init(clamping: Index<Element>.Count(UInt(4))))
                 }
             ring.push(element, to: .back)
             rings[slot] = consume ring

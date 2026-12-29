@@ -16,7 +16,7 @@
 
         static func column() -> Buffer<Storage<Memory.Allocator<Memory.Heap>>.Contiguous<Swift.Int>>.Linear {
             var column = Buffer<Storage<Memory.Allocator<Memory.Heap>>.Contiguous<Swift.Int>>.Linear(
-                minimumCapacity: Self.capacity
+                minimumCapacity: .init(clamping: Self.capacity)
             )
             for value in [3, 1, 2, 5, 4] { column.append(value) }
             return column
@@ -29,7 +29,7 @@
         @Test
         func `__HeapDoubleEnded.init(minimumCapacity:) by hand`() {
             Self.record("__HeapDoubleEnded.init(minimumCapacity:)", expected: 1) {
-                Benchmark.consume(Heap::Heap<Swift.Int>.DoubleEnded(minimumCapacity: Self.capacity))
+                Benchmark.consume(Heap::Heap<Swift.Int>.DoubleEnded(minimumCapacity: .init(clamping: Self.capacity)))
             }
         }
 
@@ -59,7 +59,7 @@
         func `__HeapDoubleEnded.reserve(minimum:) by hand`() {
             var heap = Self.filled()
             Self.record("__HeapDoubleEnded.reserve(minimum:)", expected: 0) {
-                heap.reserve(minimum: Self.capacity)
+                heap.reserve(minimum: .init(clamping: Self.capacity))
             }
             Benchmark.consume(heap.count)
         }

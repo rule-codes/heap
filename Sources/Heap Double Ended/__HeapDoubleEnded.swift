@@ -433,7 +433,7 @@ extension __HeapDoubleEnded where S: ~Copyable {
 
     @inlinable
     public init<E: ~Copyable, Resource: Memory.Growable & ~Copyable>(
-        minimumCapacity: Index<E>.Count = Index<E>.Count(4)
+        minimumCapacity: Storage<Memory.Allocator<Resource>>.Contiguous<E>.Capacity = .init(clamping: Index<E>.Count(4))
     ) where S == Buffer<Storage<Memory.Allocator<Resource>>.Contiguous<E>>.Linear {
         self.init(ordered: S(minimumCapacity: minimumCapacity))
     }
@@ -442,7 +442,7 @@ extension __HeapDoubleEnded where S: ~Copyable {
     public init<E: Swift::Comparable, Resource: Memory.Growable & ~Copyable>(
         _ elements: some Swift::Sequence<E>
     ) where S == Buffer<Storage<Memory.Allocator<Resource>>.Contiguous<E>>.Linear {
-        self.init(minimumCapacity: Index<E>.Count(UInt(clamping: elements.underestimatedCount)))
+        self.init(minimumCapacity: .init(clamping: Index<E>.Count(UInt(clamping: elements.underestimatedCount))))
         push(contentsOf: elements)
     }
 
@@ -454,7 +454,7 @@ extension __HeapDoubleEnded where S: ~Copyable {
 
     @inlinable
     public mutating func reserve<E: ~Copyable, Resource: Memory.Growable & ~Copyable>(
-        minimum: Index<E>.Count
+        minimum: Storage<Memory.Allocator<Resource>>.Contiguous<E>.Capacity
     ) where S == Buffer<Storage<Memory.Allocator<Resource>>.Contiguous<E>>.Linear {
         column.reserve(minimum: minimum)
     }

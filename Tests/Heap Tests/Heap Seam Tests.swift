@@ -14,7 +14,7 @@ extension `Heap Tests`.Integration {
     @Test
     func `DS-024 Seam Ledger laws hold for the canonical Heap column`() {
         let violations = Seam.Ledger.violations(
-            makeEmpty: { HeapColumn<Int>(minimumCapacity: Index<Int>.Count(4)) },
+            makeEmpty: { HeapColumn<Int>(minimumCapacity: .init(clamping: 4)) },
             element: { $0 }
         )
         #expect(violations.isEmpty, "\(violations)")
