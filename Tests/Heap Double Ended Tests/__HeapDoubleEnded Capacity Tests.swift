@@ -4,7 +4,7 @@ import Tagged
 import Testing
 
 @Suite
-struct `__HeapDoubleEnded capacity` {
+struct `__HeapDoubleEnded Capacity Tests` {
     @Test
     func `init and reserve refuse a capacity whose bytes do not fit`() {
         #expect(throws: (any Swift.Error).self) { _ = try Heap<Int>.DoubleEnded(minimumCapacity: .init(Tagged<Int, Cardinal>(UInt.max))).count }
