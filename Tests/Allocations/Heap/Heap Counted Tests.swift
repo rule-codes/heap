@@ -6,7 +6,7 @@
     import Testing
 
     extension Allocations {
-        static let capacity = Tagged<Swift.Int, Cardinal>(_unchecked: Cardinal(Swift.UInt(8)))
+        static let capacity = Tagged<Swift.Int, Cardinal>(8)
         static let element: Swift.Int = 7
 
         static func filled() -> Heap::Heap<Swift.Int> {

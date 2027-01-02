@@ -7,7 +7,7 @@
     import Testing
 
     extension Allocations {
-        static let keys = Cardinal(Swift.UInt(4))
+        static let keys = Cardinal(4)
         static let key = Ordinal(Swift.UInt(2))
         static let element: Swift.Int = 7
 

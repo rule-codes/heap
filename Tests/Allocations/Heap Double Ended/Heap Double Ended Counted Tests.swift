@@ -11,7 +11,7 @@
     import Testing
 
     extension Allocations {
-        static let capacity = Tagged<Swift.Int, Cardinal>(_unchecked: Cardinal(Swift.UInt(32)))
+        static let capacity = Tagged<Swift.Int, Cardinal>(32)
         static let element: Swift.Int = 7
 
         static func column() -> Buffer<Storage<Memory.Allocator<Memory.Heap>>.Contiguous<Swift.Int>>.Linear {
